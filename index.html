@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5b3a29">
+<title>كافيه POS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--brand:#5b3a29;--brand2:#8a5a3f;--bg:#f6f1ec;--card:#fff;--line:#e4dad1;--text:#2b211c;--muted:#7d6f66;--ok:#2e7d4f;--bad:#b3362c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+[hidden]{display:none!important}
+header{background:var(--brand);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin-inline-end:auto}
+header button{background:transparent;color:#fff;border-color:#ffffff55;min-height:38px;padding:6px 12px}
+header button.on{background:#fff;color:var(--brand)}
+#sync{font-size:13px;padding:4px 10px;border-radius:99px;background:#ffffff22}
+button.small{min-height:36px;padding:4px 12px;width:auto}
+.list .line button{width:auto;padding:0 12px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:820px){nav{flex-wrap:nowrap;overflow-x:auto;width:100%}nav button{white-space:nowrap}}
+.head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
+.head h3{margin-inline-end:auto}
+.page>*+*{margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.stat b{font-size:20px}
+.owe{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+td input[type=checkbox]{width:22px;min-height:22px}
+td input[type=number]{width:80px}
+.bar{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;padding:6px 0}
+.bar i{background:var(--bg);border-radius:6px;height:12px}
+.bar s{display:block;height:100%;background:var(--brand2);border-radius:6px}
+dialog{max-height:90vh;overflow:auto}
+@media print{header,#demoBar,#toast,.noprint{display:none!important}body{background:#fff}.panel{border:0}}
+#demoBar{background:#fff3cd;text-align:center;padding:6px;font-size:13px}
+.login{max-width:340px;margin:10vh auto;background:var(--card);padding:24px;border-radius:16px;border:1px solid var(--line)}
+.login h2{text-align:center;margin-bottom:8px}
+.login button{width:100%;margin-top:16px}
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;padding:12px;align-items:start}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}
+.chips button{white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.item{min-height:86px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;font-weight:700}
+.item span{font-weight:400;color:var(--brand2)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.cart{position:sticky;top:12px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.line{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.line .n{flex:1}
+.line button{min-height:36px;width:36px;padding:0}
+.total{display:flex;justify-content:space-between;font-size:20px;font-weight:700;margin:12px 0}
+.page{max-width:900px;margin:auto;padding:12px}
+.list .line{flex-wrap:wrap}
+.muted{color:var(--muted);font-size:13px}
+.void{text-decoration:line-through;opacity:.55}
+.empty{text-align:center;color:var(--muted);padding:28px}
+dialog{border:0;border-radius:16px;padding:18px;width:min(92vw,380px);margin:auto;color:var(--text)}
+dialog::backdrop{background:#0007}
+dialog .row{margin-top:14px}
+.check{display:flex;gap:8px;align-items:center;color:var(--text);font-size:15px}
+.check input{width:20px;min-height:20px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;max-width:92vw;z-index:9;text-align:center}
+#toast.bad{background:var(--bad)}
+@media(max-width:820px){.pos{grid-template-columns:minmax(0,1fr)}.cart{position:static}.grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+ #jump{position:fixed;bottom:12px;inset-inline:12px;z-index:5}.pos{padding-bottom:76px}}
+@media(min-width:821px){#jump{display:none!important}}
+</style>
+</head>
+<body>
+<div id="demoBar" hidden>وضع تجريبي — البيانات مؤقتة. المالك: <b>المالك / 111111</b> — الكاشير: <b>كاشير / 222222</b></div>
+
+<form class="login" id="loginForm" hidden>
+  <h2>☕ تسجيل الدخول</h2>
+  <label for="lName">اسم المستخدم</label><input id="lName" autocomplete="username" required>
+  <label for="lPin">PIN</label><input id="lPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+  <button class="primary" id="lBtn">دخول</button>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <h1 id="shop">الكافيه</h1>
+    <span id="sync"></span>
+    <nav><button data-tab="pos">البيع</button>
+    <button data-tab="invoices">فواتير اليوم</button>
+    <button data-tab="customers">العملاء</button>
+    <button data-tab="finance">المصروفات</button>
+    <button data-tab="shift">الوردية</button>
+    <button data-tab="reports">التقارير</button>
+    <button data-tab="products" id="tabProducts">المنتجات</button>
+    <button data-tab="admin">الإعدادات</button>
+    <button id="logout">خروج</button></nav>
+  </header>
+
+  <section data-page="pos" class="pos">
+    <div>
+      <div class="chips" id="cats"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <aside class="panel cart" id="cartBox">
+      <div class="row">
+        <select id="customer" aria-label="العميل"></select>
+        <button id="addCustomer" style="flex:0 0 auto">+ عميل</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button data-price="menu">سعر المنيو</button>
+        <button data-price="wholesale">سعر الجملة</button>
+      </div>
+      <div id="lines"></div>
+      <label for="discount">خصم (جنيه) <span id="maxDisc"></span></label>
+      <input id="discount" type="number" min="0" step="0.5" inputmode="decimal">
+      <div class="total"><span>الإجمالي</span><span id="total">0</span></div>
+      <div class="row">
+        <button data-pay="cash">كاش</button>
+        <button data-pay="fawry">فوري</button>
+        <button data-pay="credit">آجل</button>
+      </div>
+      <div id="creditBox" hidden>
+        <label for="paidNow">دفع منه دلوقتي</label>
+        <div class="row">
+          <input id="paidNow" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0">
+          <select id="paidMethod" aria-label="طريقة الدفع"><option value="cash">كاش</option><option value="fawry">فوري</option></select>
+        </div>
+      </div>
+      <button class="primary" id="checkout" style="width:100%;margin-top:12px">تأكيد البيع</button>
+    </aside>
+    <button class="primary" id="jump" hidden></button>
+  </section>
+
+  <section data-page="invoices" class="page" hidden>
+    <div id="failed"></div>
+    <div class="panel list" id="invList"></div>
+  </section>
+
+  <section data-page="products" class="page" hidden>
+    <button class="primary" id="newProduct">+ منتج جديد</button>
+    <div class="panel list" id="prodList" style="margin-top:12px"></div>
+  </section>
+
+  <section data-page="customers" class="page" hidden id="custPage"></section>
+  <section data-page="finance" class="page" hidden id="finPage"></section>
+  <section data-page="shift" class="page" hidden id="shiftPage"></section>
+  <section data-page="reports" class="page" hidden id="repPage"></section>
+  <section data-page="admin" class="page" hidden id="admPage"></section>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm">
+  <h3 id="dlgTitle"></h3><div id="dlgBody"></div>
+  <div class="row"><button class="primary" value="ok">حفظ</button><button value="cancel" formnovalidate>إلغاء</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ====== الإعداد: حط رابط الـ Web App هنا (بينتهي بـ /exec) ====== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwdvg5UeGGJbT8X8EPBUp7etPs9vcDCe0dX4-5CZzK4FdvggmT-R--IT7IcBfY3o79H/exec';
+/* ================================================================ */
+
+const DEMO = !!window.DEMO_API;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const money = v => Math.round(Number(v || 0) * 100) / 100;
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(x => x !== null && x !== undefined));
+  return e;
+};
+
+/* التخزين المحلي (مع بديل في الذاكرة لو المتصفح مانعه) */
+const mem = {};
+const store = {
+  get(k, d) { try { const v = DEMO ? null : localStorage.getItem('cafe.' + k); if (v !== null) return JSON.parse(v); } catch (e) {} return k in mem ? mem[k] : d; },
+  set(k, v) { mem[k] = v; if (DEMO) return true; try { localStorage.setItem('cafe.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+
+let token = store.get('token', null);
+let data = store.get('data', null);
+let queue = store.get('queue', []);   // عمليات لسه متبعتتش
+let cart = {}, cat = '', priceType = 'menu', pay = 'cash', flushing = false;
+
+/* ---------- الاتصال ---------- */
+async function api(action, body = {}) {
+  if (DEMO) return window.DEMO_API({ action, token, ...body });
+  if (!API_URL) throw Object.assign(new Error('حط رابط الـ Web App في API_URL جوه index.html (أو جرب demo.html)'), { code: 'network' });
+  let res;
+  try {
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token, ...body }) });
+    res = await r.json();
+  } catch (e) { const err = new Error('مفيش اتصال بالإنترنت'); err.code = 'network'; throw err; }
+  if (!res.ok) { const err = new Error(res.error); err.code = res.code; throw err; }
+  return res.data;
+}
+
+function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500);
+}
+function handle(err) {
+  if (err.code === 'auth') { token = null; store.set('token', null); show(); }
+  toast(err.message, true);
+}
+
+/* ---------- قائمة الانتظار ---------- */
+const mine = () => queue.filter(q => data && q.userId === data.user.id);
+function saveQueue() { if (!store.set('queue', queue)) toast('تحذير: المتصفح مش بيحفظ العمليات، متقفلش الصفحة', true); renderSync(); }
+function enqueue(action, body) { queue.push({ key: uid(), userId: data.user.id, action, body }); saveQueue(); flush(); }
+
+async function flush() {
+  if (flushing || !token || !data) return;
+  flushing = true; renderSync();
+  try {
+    let item;
+    while ((item = mine().find(q => !q.error))) {
+      try {
+        const res = await api(item.action, item.body);
+        queue = queue.filter(q => q.key !== item.key); saveQueue();
+        if (item.action === 'createSale') toast('اتسجلت فاتورة رقم ' + res.number);
+        if (item.action === 'collectPayment') toast('اتسجل التحصيل');
+      } catch (err) {
+        if (err.code === 'business') { item.error = err.message; saveQueue(); toast(err.message, true); }
+        else { if (err.code === 'auth') handle(err); break; } // نحاول بعدين
+      }
+    }
+  } finally { flushing = false; renderSync(); }
+}
+
+function renderSync() {
+  const bad = mine().filter(q => q.error).length, wait = mine().length - bad;
+  $('#sync').textContent = bad ? `⚠️ ${bad} عملية مرفوضة` : wait ? `⏳ ${wait} في الانتظار` : '✓ متزامن';
+}
+
+/* ---------- الدخول ---------- */
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault(); $('#lBtn').disabled = true;
+  try {
+    const r = await api('login', { name: $('#lName').value.trim(), pin: $('#lPin').value });
+    token = r.token; store.set('token', token);
+    await refresh(); $('#lPin').value = ''; flush();
+  } catch (err) { handle(err); }
+  $('#lBtn').disabled = false;
+};
+
+async function refresh() {
+  data = await api('bootstrap'); store.set('data', data); show();
+}
+
+$('#logout').onclick = async () => {
+  if (mine().length && !confirm('فيه عمليات لسه متسجلتش، هتتبعت لما تدخل تاني بنفس الاسم. تخرج؟')) return;
+  try { await api('logout'); } catch (e) {}
+  token = data = null; cart = {}; store.set('token', null); store.set('data', null); custFilter = ''; show();
+};
+
+function show() {
+  const inApp = !!(token && data);
+  $('#app').hidden = !inApp; $('#loginForm').hidden = inApp;
+  if (!inApp) return;
+  $('#shop').textContent = data.shopName + ' — ' + data.user.name;
+  const c = data.can, allowed = { products: c.manage_products, customers: c.collect, finance: c.purchases || c.expenses || c.wages, shift: c.shift, reports: c.view_reports, admin: data.user.role === 'owner' };
+  for (const [k, v] of Object.entries(allowed)) $(`[data-tab=${k}]`).hidden = !v;
+  tab('pos');
+}
+
+function tab(name) {
+  $$('[data-page]').forEach(p => p.hidden = p.dataset.page !== name);
+  $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  if (name === 'pos') renderPos();
+  if (name === 'invoices') renderInvoices();
+  if (name === 'products') renderProducts();
+  ({ customers: renderCustomers, finance: renderFinance, shift: renderShift, reports: renderReports, admin: renderAdmin })[name]?.();
+  renderSync();
+}
+$$('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+/* ---------- شاشة البيع ---------- */
+const customer = () => data.customers.find(c => c.id === $('#customer').value);
+const priceOf = p => priceType === 'wholesale' ? p.wholesalePrice : p.menuPrice;
+function totals() {
+  const lines = Object.entries(cart).map(([id, qty]) => ({ p: data.products.find(p => p.id === id && p.active), qty })).filter(l => l.p);
+  const subtotal = money(lines.reduce((s, l) => s + priceOf(l.p) * l.qty, 0));
+  const discount = money($('#discount').value);
+  return { lines, subtotal, discount, total: money(Math.max(0, subtotal - discount)) };
+}
+const canWholesale = () => data.can.wholesale_any || customer()?.priceType === 'wholesale';
+const canCredit = () => data.can.credit_sale && customer() && (customer().creditApproved || data.can.credit_any_customer);
+
+function renderPos() {
+  const sel = $('#customer'), keep = sel.value;
+  sel.replaceChildren(el('option', { value: '' }, 'زبون عادي'),
+    ...data.customers.map(c => el('option', { value: c.id }, c.name + (c.phone ? ' — ' + c.phone : ''))));
+  sel.value = data.customers.some(c => c.id === keep) ? keep : '';
+
+  const active = data.products.filter(p => p.active);
+  const cats = [...new Set(active.map(p => p.category).filter(Boolean))];
+  if (!cats.includes(cat)) cat = '';
+  $('#cats').replaceChildren(...['', ...cats].map(c =>
+    el('button', { class: c === cat ? 'on' : '', onclick: () => { cat = c; renderPos(); } }, c || 'الكل')));
+  const shown = active.filter(p => !cat || p.category === cat);
+  $('#grid').replaceChildren(...shown.map(p =>
+    el('button', { class: 'item', onclick: () => { cart[p.id] = (cart[p.id] || 0) + 1; renderCart(); } },
+      p.name, el('span', {}, priceOf(p) + ' ج'))));
+  if (!active.length) $('#grid').replaceChildren(el('div', { class: 'empty' }, 'مفيش منتجات لسه — المالك يضيفها من تبويب المنتجات'));
+  renderCart();
+}
+
+function renderCart() {
+  if (priceType === 'wholesale' && !canWholesale()) { priceType = 'menu'; return renderPos(); }
+  if (pay === 'credit' && !canCredit()) pay = 'cash';
+  const t = totals();
+  $('#lines').replaceChildren(...(t.lines.length ? t.lines.map(({ p, qty }) => el('div', { class: 'line' },
+    el('span', { class: 'n' }, p.name),
+    el('button', { onclick: () => { if (--cart[p.id] < 1) delete cart[p.id]; renderCart(); }, 'aria-label': 'تقليل' }, '−'),
+    el('b', {}, String(qty)),
+    el('button', { onclick: () => { cart[p.id]++; renderCart(); }, 'aria-label': 'زيادة' }, '+'),
+    el('span', {}, money(priceOf(p) * qty) + ' ج'))) : [el('div', { class: 'empty' }, 'اختار من الأصناف')]));
+  $('#total').textContent = t.total + ' ج';
+  const max = money(t.subtotal * data.can.max_discount_pct / 100);
+  $('#maxDisc').textContent = `— أقصى حد ${max}`;
+  $$('[data-price]').forEach(b => { b.classList.toggle('on', b.dataset.price === priceType); b.disabled = b.dataset.price === 'wholesale' && !canWholesale(); });
+  $$('[data-pay]').forEach(b => { b.classList.toggle('on', b.dataset.pay === pay); b.disabled = b.dataset.pay === 'credit' && !canCredit(); });
+  $('#creditBox').hidden = pay !== 'credit';
+  $('#checkout').disabled = !t.lines.length;
+  $('#jump').hidden = !t.lines.length; $('#jump').textContent = `إتمام الفاتورة — ${t.total} ج`;
+}
+
+$('#jump').onclick = () => $('#cartBox').scrollIntoView({ behavior: 'smooth' });
+$('#discount').oninput = renderCart;
+$('#customer').onchange = () => { priceType = customer()?.priceType || 'menu'; renderPos(); };
+$$('[data-price]').forEach(b => b.onclick = () => { priceType = b.dataset.price; renderPos(); });
+$$('[data-pay]').forEach(b => b.onclick = () => { pay = b.dataset.pay; renderCart(); });
+
+$('#checkout').onclick = () => {
+  const t = totals();
+  if (!t.lines.length) return;
+  if (t.discount < 0 || t.discount > money(t.subtotal * data.can.max_discount_pct / 100)) return toast('الخصم أكبر من المسموح لك', true);
+  const credit = pay === 'credit';
+  const paid = credit ? money($('#paidNow').value) : t.total;
+  if (credit && (paid < 0 || paid >= t.total)) return toast('في الآجل المدفوع لازم يكون أقل من الإجمالي', true);
+  enqueue('createSale', { sale: {
+    clientId: uid(), soldAt: new Date().toISOString(), customerId: $('#customer').value, priceType,
+    items: t.lines.map(l => ({ productId: l.p.id, qty: l.qty })),
+    discount: t.discount, expectedTotal: t.total, paid,
+    method: credit ? $('#paidMethod').value : pay } });
+  cart = {}; pay = 'cash'; priceType = 'menu';
+  $('#discount').value = $('#paidNow').value = $('#customer').value = '';
+  renderPos(); window.scrollTo(0, 0);
+};
+
+/* ---------- نافذة الإدخال ---------- */
+function dialog(title, fields) {
+  $('#dlgTitle').textContent = title;
+  const inputs = {};
+  $('#dlgBody').replaceChildren(...fields.map(f => {
+    if (f.options) {
+      const sel = el('select', {}, ...f.options.map(([v, t]) => el('option', { value: v }, t)));
+      sel.value = f.value ?? f.options[0][0]; inputs[f.key] = sel;
+      return el('label', {}, f.label, sel);
+    }
+    const i = el('input', { type: f.type || 'text', ...(f.required ? { required: '' } : {}), ...(f.type === 'number' ? { min: '0', step: '0.5' } : {}) });
+    if (f.type === 'checkbox') i.checked = !!f.value; else i.value = f.value ?? '';
+    inputs[f.key] = i;
+    return f.type === 'checkbox' ? el('label', { class: 'check' }, i, f.label) : el('label', {}, f.label, i);
+  }));
+  const d = $('#dlg'); d.returnValue = ''; d.showModal();
+  return new Promise(done => d.onclose = () => done(d.returnValue === 'ok'
+    ? Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.type === 'checkbox' ? i.checked : i.value.trim()])) : null));
+}
+
+$('#addCustomer').onclick = async () => {
+  const manage = data.can.manage_customers;
+  const v = await dialog('عميل جديد', [
+    { key: 'name', label: 'الاسم', required: true }, { key: 'phone', label: 'الموبايل', type: 'tel' },
+    ...(manage ? [{ key: 'creditApproved', label: 'معتمد للآجل', type: 'checkbox' }, { key: 'wholesale', label: 'سعره جملة', type: 'checkbox' }] : [])]);
+  if (!v || !v.name) return;
+  const c = { id: uid(), name: v.name, phone: v.phone, creditApproved: !!v.creditApproved, priceType: v.wholesale ? 'wholesale' : 'menu' };
+  data.customers.push(c); store.set('data', data);
+  enqueue('saveCustomer', { customer: c });
+  renderPos(); $('#customer').value = c.id; $('#customer').onchange();
+};
+
+/* ---------- فواتير اليوم ---------- */
+async function renderInvoices() {
+  const bad = mine().filter(q => q.error);
+  $('#failed').replaceChildren(...bad.map(q => el('div', { class: 'panel', style: 'margin-bottom:10px;border-color:var(--bad)' },
+    el('b', {}, 'عملية مرفوضة: ' + q.error),
+    el('div', { class: 'muted' }, q.body.sale ? `${new Date(q.body.sale.soldAt).toLocaleString('ar-EG')} — ${q.body.sale.expectedTotal} ج — ${q.body.sale.items.map(i => (data.products.find(p => p.id === i.productId)?.name || '?') + ' ×' + i.qty).join('، ')}` : q.body.customer?.name || (q.body.payment ? 'تحصيل ' + q.body.payment.amount + ' ج — ' + (data.customers.find(c => c.id === q.body.payment.customerId)?.name || '') : '')),
+    el('div', { class: 'row' },
+      el('button', { onclick: () => { delete q.error; saveQueue(); flush().then(renderInvoices); } }, 'إعادة المحاولة'),
+      el('button', { onclick: () => { if (confirm('هتتمسح نهائيًا ومش هتتسجل. متأكد؟')) { queue = queue.filter(x => x !== q); saveQueue(); renderInvoices(); } } }, 'حذف')))));
+  const box = $('#invList');
+  box.replaceChildren(el('div', { class: 'empty' }, 'جاري التحميل…'));
+  try {
+    const list = await api('listInvoices');
+    box.replaceChildren(...(list.length ? list.map(i => el('div', { class: 'line' + (i.status === 'void' ? ' void' : '') },
+      el('div', { class: 'n' }, el('b', {}, `#${i.number} — ${i.total} ج`),
+        el('div', { class: 'muted' }, [new Date(i.soldAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }), i.userName,
+          i.customer || 'زبون عادي', i.paid < i.total ? `آجل (الباقي ${money(i.total - i.paid)})` : i.method === 'fawry' ? 'فوري' : 'كاش'].join(' • '))),
+      data.can.void_invoice && i.status !== 'void' ? el('button', { style: 'width:auto;padding:0 12px', onclick: () => voidInvoice(i) }, 'إلغاء') : null))
+      : [el('div', { class: 'empty' }, 'مفيش فواتير النهارده')]));
+  } catch (err) { box.replaceChildren(el('div', { class: 'empty' }, err.message)); if (err.code === 'auth') handle(err); }
+}
+
+async function voidInvoice(i) {
+  const v = await dialog('إلغاء فاتورة #' + i.number, [{ key: 'reason', label: 'سبب الإلغاء', required: true }]);
+  if (!v || !v.reason) return;
+  try { await api('voidInvoice', { id: i.id, reason: v.reason }); renderInvoices(); } catch (err) { handle(err); }
+}
+
+/* ---------- المنتجات ---------- */
+function renderProducts() {
+  $('#prodList').replaceChildren(...(data.products.length ? data.products.map(p => el('div', { class: 'line' },
+    el('div', { class: 'n' }, el('b', {}, p.name), el('div', { class: 'muted' },
+      `${p.category || 'بدون قسم'} • منيو ${p.menuPrice} • جملة ${p.wholesalePrice} • تكلفة ${p.estCost || 0}${p.active ? '' : ' • موقوف'}`)),
+    el('button', { style: 'width:auto;padding:0 12px', onclick: () => editProduct(p) }, 'تعديل')))
+    : [el('div', { class: 'empty' }, 'ضيف أول منتج')]));
+}
+async function editProduct(p = {}) {
+  const v = await dialog(p.id ? 'تعديل منتج' : 'منتج جديد', [
+    { key: 'name', label: 'الاسم', value: p.name, required: true }, { key: 'category', label: 'القسم (مشروبات ساخنة، حلويات…)', value: p.category },
+    { key: 'menuPrice', label: 'سعر المنيو', type: 'number', value: p.menuPrice, required: true },
+    { key: 'wholesalePrice', label: 'سعر الجملة', type: 'number', value: p.wholesalePrice, required: true },
+    { key: 'estCost', label: 'تكلفة تقديرية (اختياري)', type: 'number', value: p.estCost },
+    { key: 'active', label: 'متاح للبيع', type: 'checkbox', value: p.active !== false }]);
+  if (!v) return;
+  try { await api('saveProduct', { product: { id: p.id, ...v } }); data = await api('bootstrap'); store.set('data', data); renderProducts(); toast('تم الحفظ'); }
+  catch (err) { handle(err); }
+}
+$('#newProduct').onclick = () => editProduct();
+
+/* ---------- أدوات الشاشات ---------- */
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+const day = iso => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+const btn = (label, fn, cls = '') => el('button', { type: 'button', class: 'small ' + cls, onclick: fn }, label);
+const head = (title, ...actions) => el('div', { class: 'head' }, el('h3', {}, title), ...actions);
+const line = (title, sub, ...right) => el('div', { class: 'line' }, el('div', { class: 'n' }, el('b', {}, title), sub ? el('div', { class: 'muted' }, sub) : null), ...right);
+const panel = (...kids) => el('div', { class: 'panel list' }, ...kids);
+const none = t => el('div', { class: 'empty' }, t || 'مفيش بيانات');
+const stat = (label, value, note) => el('div', { class: 'panel stat' }, el('div', { class: 'muted' }, label), el('b', {}, value), note ? el('div', { class: 'muted' }, note) : null);
+const METHODS = [['cash', 'كاش من الدرج'], ['outside', 'من بره الدرج'], ['fawry', 'فوري']];
+
+// ينفذ عملية ويعيد رسم الشاشة، ويمنع الضغط المتكرر
+let busy = false;
+async function run(action, body, again) {
+  if (busy) return; busy = true;
+  try { const r = await api(action, body); toast('تم'); await again?.(); return r; }
+  catch (err) { if (err.code === 'network') toast('مفيش اتصال — راجع السجل قبل ما تكرر العملية', true); else handle(err); }
+  finally { busy = false; }
+}
+async function load(box, fn) {
+  box.replaceChildren(el('div', { class: 'empty' }, 'جاري التحميل…'));
+  try { await fn(); } catch (err) { box.replaceChildren(none(err.message)); if (err.code === 'auth') handle(err); }
+}
+async function voidEntry(kind, id, again) {
+  const v = await dialog('إلغاء العملية', [{ key: 'reason', label: 'سبب الإلغاء', required: true }]);
+  if (v?.reason) run('voidEntry', { kind, id, reason: v.reason }, again);
+}
+
+/* ---------- العملاء ---------- */
+let custFilter = '';
+async function renderCustomers() {
+  const box = $('#custPage');
+  await load(box, async () => {
+    const list = await api('listCustomers');
+    const results = el('div', {});
+    const draw = () => {
+      const shown = list.filter(c => (c.name + ' ' + c.phone).includes(custFilter));
+      results.replaceChildren(panel(...(shown.length ? shown.map(c => line(c.name, c.phone,
+        el('b', { class: c.balance > 0 ? 'owe' : '' }, c.balance + ' ج'),
+        btn('كشف', () => renderStatement(c.id)),
+        c.balance > 0 ? btn('تحصيل', () => collect(c), 'primary') : null,
+        data.can.manage_customers ? btn('تعديل', () => editCustomer(c)) : null)) : [none('مفيش عملاء')])));
+    };
+    const search = el('input', { placeholder: 'دور بالاسم أو الموبايل', value: custFilter });
+    search.oninput = () => { custFilter = search.value.trim(); draw(); };
+    draw();
+    box.replaceChildren(stat('إجمالي المديونيات', money(list.reduce((s, c) => s + Math.max(0, c.balance), 0)) + ' ج'), search, results);
+  });
+}
+async function collect(c) {
+  const v = await dialog('تحصيل من ' + c.name, [{ key: 'amount', label: 'المبلغ (عليه ' + c.balance + ')', type: 'number', required: true },
+    { key: 'method', label: 'طريقة الدفع', options: [['cash', 'كاش'], ['fawry', 'فوري']] }]);
+  if (!v) return;
+  const amount = money(v.amount);
+  if (!(amount > 0) || amount > c.balance) return toast('المبلغ غير صحيح', true);
+  enqueue('collectPayment', { payment: { clientId: uid(), customerId: c.id, amount, method: v.method, at: new Date().toISOString() } });
+  setTimeout(renderCustomers, 600);
+}
+async function editCustomer(c) {
+  const v = await dialog('تعديل عميل', [{ key: 'name', label: 'الاسم', value: c.name, required: true }, { key: 'phone', label: 'الموبايل', value: c.phone, type: 'tel' },
+    { key: 'openingBalance', label: 'مديونية قديمة قبل التطبيق', type: 'number', value: c.openingBalance },
+    { key: 'creditApproved', label: 'معتمد للآجل', type: 'checkbox', value: c.creditApproved },
+    { key: 'wholesale', label: 'سعره جملة', type: 'checkbox', value: c.priceType === 'wholesale' }]);
+  if (v) run('updateCustomer', { customer: { id: c.id, ...v, priceType: v.wholesale ? 'wholesale' : 'menu' } }, async () => { await refreshData(); renderCustomers(); });
+}
+async function refreshData() { data = await api('bootstrap'); store.set('data', data); }
+
+function statementText(s) {
+  const lines = s.entries.slice(-25).map(e => `• ${day(e.at)} — ${e.text} — ${e.debit ? '+' + e.debit : '−' + e.credit} ج`);
+  return [`*${data.shopName}*`, `كشف حساب: ${s.name}`, s.entries.length > 25 ? '(آخر 25 حركة)' : (s.opening ? `رصيد سابق: ${s.opening} ج` : ''),
+    ...lines, '', `*الرصيد المطلوب: ${s.balance} ج*`].filter((x, i) => x || i > 2).join('\n');
+}
+function waLink(phone, text) {
+  let p = String(phone || '').replace(/\D/g, '');
+  if (p.startsWith('00')) p = p.slice(2); else if (p.startsWith('0')) p = '2' + p;
+  return 'https://wa.me/' + p + '?text=' + encodeURIComponent(text);
+}
+async function renderStatement(id) {
+  const box = $('#custPage');
+  await load(box, async () => {
+    const s = await api('statement', { customerId: id });
+    box.replaceChildren(
+      el('div', { class: 'head noprint' }, btn('رجوع', renderCustomers),
+        btn('واتساب', () => window.open(waLink(s.phone, statementText(s)), '_blank'), 'primary'),
+        btn('نسخ', () => navigator.clipboard.writeText(statementText(s)).then(() => toast('اتنسخ'), () => toast('النسخ مش متاح', true))),
+        btn('طباعة / PDF', () => window.print())),
+      el('div', { class: 'panel' }, el('h3', {}, `${data.shopName} — كشف حساب ${s.name}`), el('div', { class: 'muted' }, 'بتاريخ ' + today()),
+        el('div', { class: 'scroll' }, el('table', {},
+          el('tr', {}, ...['التاريخ', 'البيان', 'عليه', 'دفع', 'الرصيد', ''].map(h => el('th', {}, h))),
+          s.opening ? el('tr', {}, el('td', {}), el('td', {}, 'رصيد سابق'), el('td', {}), el('td', {}), el('td', {}, String(s.opening)), el('td', {})) : null,
+          ...s.entries.map(e => el('tr', {}, el('td', {}, day(e.at)), el('td', {}, e.text), el('td', {}, e.debit ? String(e.debit) : ''),
+            el('td', {}, e.credit ? String(e.credit) : ''), el('td', {}, String(e.balance)),
+            el('td', { class: 'noprint' }, e.id && data.can.void_invoice ? btn('إلغاء', () => voidEntry('payment', e.id, () => renderStatement(id))) : null))))),
+        el('div', { class: 'total' }, el('span', {}, 'الرصيد المطلوب'), el('span', {}, s.balance + ' ج'))));
+  });
+}
+
+/* ---------- المصروفات ---------- */
+let finTab = '', finMonth = today().slice(0, 7);
+async function renderFinance() {
+  const box = $('#finPage');
+  const tabs = [['purchases', 'المشتريات', data.can.purchases], ['expenses', 'المصروفات', data.can.expenses],
+    ['obligations', 'الالتزامات', data.can.expenses], ['wages', 'العمال والأجور', data.can.wages]].filter(t => t[2]);
+  if (!tabs.some(t => t[0] === finTab)) finTab = tabs[0][0];
+  await load(box, async () => {
+    const f = await api('finance', { month: finMonth });
+    const month = el('input', { type: 'month', value: finMonth, 'aria-label': 'الشهر' });
+    month.onchange = () => { finMonth = month.value || today().slice(0, 7); renderFinance(); };
+    const chips = el('div', { class: 'chips' }, ...tabs.map(t => btn(t[1], () => { finTab = t[0]; renderFinance(); }, t[0] === finTab ? 'on' : '')));
+    const canVoid = data.can.void_invoice;
+    const records = (list, kind) => panel(...(list.length ? list.slice().reverse().map(r => line(r.title, [day(r.date), r.sub, METHODS.find(m => m[0] === r.method)?.[1]].filter(Boolean).join(' • '),
+      el('b', {}, r.amount + ' ج'), canVoid ? btn('إلغاء', () => voidEntry(kind, r.id, renderFinance)) : null)) : [none()]));
+    const sumOf = list => money(list.reduce((s, r) => s + r.amount, 0)) + ' ج';
+    const views = {
+      purchases: () => [stat('مشتريات الشهر', sumOf(f.purchases)),
+        head('الفواتير', btn('+ شراء', () => addPurchase(f), 'primary')), records(f.purchases, 'purchase'),
+        head('الموردين', btn('+ مورد', addSupplier)),
+        panel(...(f.suppliers.length ? f.suppliers.map(s => line(s.name, s.phone, el('b', { class: s.balance > 0 ? 'owe' : '' }, 'له ' + s.balance + ' ج'),
+          s.balance > 0 ? btn('سداد', () => paySupplier(s)) : null)) : [none()])),
+        f.supplierPayments.length ? head('دفعات للموردين') : null, f.supplierPayments.length ? records(f.supplierPayments, 'supplierPayment') : null],
+      expenses: () => [stat('مصروفات الشهر', sumOf(f.expenses)), head('المصروفات', btn('+ مصروف', addExpense, 'primary')), records(f.expenses, 'expense')],
+      obligations: () => [head('التزامات ' + finMonth, btn('+ التزام', () => editObligation(), 'primary')),
+        panel(...(f.obligations.length ? f.obligations.map(o => line(o.name, `يوم ${o.dueDay} • ${o.paid ? '✓ مدفوع' : o.late ? '⚠️ متأخر' : 'لسه'}`,
+          el('b', { class: o.late ? 'owe' : '' }, o.amount + ' ج'), o.paid ? null : btn('دفع', () => payObligation(o)), btn('تعديل', () => editObligation(o)))) : [none('ضيف الإيجار والكهرباء والنت…')]))],
+      wages: () => [head('العمال', btn('+ عامل', () => editEmployee(), 'primary')),
+        panel(...(f.employees.length ? f.employees.map(e => line(e.name, `الأجر ${e.wage} • سلف الشهر ${e.advances} • اتصرف ${e.salaries}`,
+          btn('أجر', () => addWage(e, 'salary')), btn('سلفة', () => addWage(e, 'advance')), btn('تعديل', () => editEmployee(e)))) : [none()])),
+        head('حركة الشهر'), records(f.wages, 'wage')]
+    };
+    box.replaceChildren(chips, month, ...views[finTab]().filter(Boolean));
+  });
+}
+const MONEY_FIELDS = () => [{ key: 'method', label: 'اتدفع منين', options: METHODS }, { key: 'date', label: 'التاريخ', type: 'date', value: today() }];
+async function addSupplier() {
+  const v = await dialog('مورد جديد', [{ key: 'name', label: 'الاسم', required: true }, { key: 'phone', label: 'الموبايل', type: 'tel' }]);
+  if (v) run('saveSupplier', { data: { clientId: uid(), ...v } }, renderFinance);
+}
+async function addPurchase(f) {
+  const v = await dialog('شراء بضاعة', [{ key: 'description', label: 'البيان', required: true },
+    { key: 'supplierId', label: 'المورد', options: [['', 'بدون مورد'], ...f.suppliers.map(s => [s.id, s.name])] },
+    { key: 'total', label: 'الإجمالي', type: 'number', required: true }, { key: 'paid', label: 'المدفوع (سيبه فاضي لو كله)', type: 'number' }, ...MONEY_FIELDS()]);
+  if (v) run('addPurchase', { data: { clientId: uid(), ...v, paid: v.paid === '' ? v.total : v.paid } }, renderFinance);
+}
+async function paySupplier(s) {
+  const v = await dialog('سداد ' + s.name, [{ key: 'amount', label: 'المبلغ (له ' + s.balance + ')', type: 'number', required: true }, ...MONEY_FIELDS()]);
+  if (v) run('paySupplier', { data: { clientId: uid(), supplierId: s.id, ...v } }, renderFinance);
+}
+async function addExpense() {
+  const v = await dialog('مصروف', [{ key: 'category', label: 'التصنيف', options: ['تشغيل', 'صيانة', 'نظافة', 'نقل', 'فواتير', 'أخرى'].map(x => [x, x]) },
+    { key: 'description', label: 'البيان' }, { key: 'amount', label: 'المبلغ', type: 'number', required: true }, ...MONEY_FIELDS()]);
+  if (v) run('addExpense', { data: { clientId: uid(), ...v } }, renderFinance);
+}
+async function editObligation(o = {}) {
+  const v = await dialog('التزام شهري', [{ key: 'name', label: 'الاسم', value: o.name, required: true }, { key: 'amount', label: 'المبلغ', type: 'number', value: o.amount, required: true },
+    { key: 'dueDay', label: 'يوم الاستحقاق (1-28)', type: 'number', value: o.dueDay || 1, required: true }, ...(o.id ? [{ key: 'active', label: 'مستمر', type: 'checkbox', value: true }] : [])]);
+  if (v) run('saveObligation', { data: { id: o.id, clientId: uid(), ...v } }, renderFinance);
+}
+async function payObligation(o) {
+  const v = await dialog('دفع ' + o.name, [{ key: 'amount', label: 'المبلغ', type: 'number', value: o.amount, required: true }, MONEY_FIELDS()[0]]);
+  if (v) run('payObligation', { data: { clientId: uid(), obligationId: o.id, month: finMonth, ...v } }, renderFinance);
+}
+async function editEmployee(e = {}) {
+  const v = await dialog(e.id ? 'تعديل عامل' : 'عامل جديد', [{ key: 'name', label: 'الاسم', value: e.name, required: true }, { key: 'phone', label: 'الموبايل', value: e.phone, type: 'tel' },
+    { key: 'wage', label: 'الأجر المتفق عليه', type: 'number', value: e.wage }, ...(e.id ? [{ key: 'active', label: 'شغال', type: 'checkbox', value: true }] : [])]);
+  if (v) run('saveEmployee', { data: { id: e.id, clientId: uid(), ...v } }, renderFinance);
+}
+async function addWage(e, type) {
+  const v = await dialog((type === 'advance' ? 'سلفة لـ ' : 'أجر ') + e.name, [
+    { key: 'amount', label: 'المبلغ المدفوع', type: 'number', value: type === 'salary' ? Math.max(0, money(e.wage - e.advances)) : '', required: true },
+    { key: 'note', label: 'ملاحظة' }, ...MONEY_FIELDS()]);
+  if (v) run('addWage', { data: { clientId: uid(), employeeId: e.id, type, ...v } }, renderFinance);
+}
+
+/* ---------- الوردية ---------- */
+async function renderShift() {
+  const box = $('#shiftPage');
+  await load(box, async () => {
+    const s = await api('shiftStatus');
+    const o = s.open;
+    const top = o ? el('div', { class: 'panel' }, el('h3', {}, 'وردية مفتوحة — ' + o.userName),
+      el('div', { class: 'muted' }, `من ${new Date(o.openedAt).toLocaleString('ar-EG')} • بداية الدرج ${o.openingCash} ج`),
+      o.expected !== undefined ? el('p', {}, `داخل كاش ${o.cashIn} • خارج ${o.cashOut} • المفروض في الدرج ${o.expected} ج`) : null,
+      btn('تقفيل الوردية', async () => {
+        if (mine().length) return toast('فيه عمليات لسه متزامنتش، استنى أو راجعها قبل التقفيل', true);
+        const v = await dialog('تقفيل الوردية', [{ key: 'cash', label: 'الكاش اللي في الدرج دلوقتي (عدّه)', type: 'number', required: true }, { key: 'note', label: 'ملاحظة' }]);
+        if (!v) return;
+        const r = await run('closeShift', v, renderShift);
+        if (r) toast(r.difference === 0 ? 'الدرج مظبوط ✓' : `${r.difference > 0 ? 'زيادة' : 'عجز'} ${Math.abs(r.difference)} ج`, r.difference < 0);
+      }, 'primary'))
+      : el('div', { class: 'panel' }, el('h3', {}, 'مفيش وردية مفتوحة'), btn('فتح وردية', async () => {
+        const v = await dialog('فتح وردية', [{ key: 'cash', label: 'الفكة اللي في الدرج', type: 'number', required: true }]);
+        if (v) run('openShift', v, renderShift);
+      }, 'primary'));
+    box.replaceChildren(top, head('الورديات السابقة'), panel(...(s.history.length ? s.history.map(h => line(h.userName, `${new Date(h.closedAt).toLocaleString('ar-EG')} • المفروض ${h.expected} • الفعلي ${h.actual}${h.note ? ' • ' + h.note : ''}`,
+      el('b', { class: h.difference < 0 ? 'owe' : '' }, h.difference === 0 ? '✓' : (h.difference > 0 ? '+' : '') + h.difference))) : [none()])));
+  });
+}
+
+/* ---------- التقارير ---------- */
+let repFrom = today(), repTo = today();
+const bars = (rows) => { const max = Math.max(1, ...rows.map(r => r[1])); return panel(...(rows.length ? rows.map(r =>
+  el('div', { class: 'bar' }, el('span', {}, r[0]), el('i', {}, el('s', { style: `width:${r[1] / max * 100}%` })), el('b', {}, r[2]))) : [none()])); };
+async function renderReports() {
+  const box = $('#repPage');
+  await load(box, async () => {
+    const r = await api('report', { from: repFrom, to: repTo });
+    const date = (v, fn, l) => { const i = el('input', { type: 'date', value: v, 'aria-label': l }); i.onchange = () => { fn(i.value || today()); renderReports(); }; return el('label', {}, l, i); };
+    const range = (f, t) => { repFrom = f; repTo = t; renderReports(); };
+    box.replaceChildren(
+      el('div', { class: 'head' }, btn('النهارده', () => range(today(), today())), btn('الشهر ده', () => range(today().slice(0, 8) + '01', today()))),
+      el('div', { class: 'row' }, date(repFrom, v => repFrom = v, 'من'), date(repTo, v => repTo = v, 'إلى')),
+      el('div', { class: 'stats' }, stat('المبيعات', r.sales + ' ج', r.count + ' فاتورة • خصومات ' + r.discounts), stat('تحصيل كاش', r.cash + ' ج'), stat('تحصيل فوري', r.fawry + ' ج'),
+        stat('مديونيات العملاء (كلها)', r.receivables + ' ج'),
+        ...(r.expenses !== undefined ? [stat('مشتريات', r.purchases + ' ج'), stat('مصروفات', r.expenses + ' ج'), stat('أجور وسلف', r.wages + ' ج'), stat('مستحق للموردين (كله)', r.payables + ' ج'),
+          stat('صافي حركة الفلوس', r.netCash + ' ج', 'التحصيل ناقص المدفوع (مش ربح)'),
+          stat('هامش ربح تقديري', r.margin === null ? '—' : r.margin + ' ج', r.margin === null ? 'اكتب تكلفة المنتجات' : `على ${r.coverage}% من المبيعات، قبل المصروفات`)] : [])),
+      head('الأكثر مبيعًا'), bars(r.top.map(p => [p.name, p.qty, `${p.qty} • ${p.revenue} ج`])),
+      head('المبيعات باليوم'), bars(r.days.map(d => [d.day.slice(5), d.total, d.total + ' ج'])));
+  });
+}
+
+/* ---------- الإعدادات (المالك) ---------- */
+const ROLES = [['owner', 'مالك'], ['manager', 'مدير'], ['cashier', 'كاشير']];
+async function renderAdmin() {
+  const box = $('#admPage');
+  await load(box, async () => {
+    const a = await api('admin');
+    const cell = (p, role) => {
+      const num = p.key === 'max_discount_pct';
+      const i = el('input', { type: num ? 'number' : 'checkbox', 'aria-label': p.description + ' ' + role, ...(num ? { min: '0', max: '100' } : {}) });
+      if (num) i.value = p[role]; else i.checked = p[role];
+      i.onchange = () => p[role] = num ? Number(i.value) : i.checked;
+      return el('td', {}, i);
+    };
+    const editUser = async (u = {}) => {
+      const v = await dialog(u.id ? 'تعديل مستخدم' : 'مستخدم جديد', [{ key: 'name', label: 'الاسم', value: u.name, required: true },
+        { key: 'role', label: 'الدور', options: ROLES, value: u.role || 'cashier' }, { key: 'pin', label: u.id ? 'PIN جديد (سيبه فاضي لو مش هيتغير)' : 'PIN من 6 أرقام', type: 'password' },
+        { key: 'active', label: 'مفعّل', type: 'checkbox', value: u.active !== false }]);
+      if (v) run('saveUser', { data: { id: u.id, ...v } }, renderAdmin);
+    };
+    box.replaceChildren(
+      head('المحل: ' + data.shopName, btn('تغيير الاسم', async () => {
+        const v = await dialog('اسم المحل', [{ key: 'name', label: 'الاسم', value: data.shopName, required: true }]);
+        if (v) run('saveShopName', v, async () => { await refreshData(); $('#shop').textContent = data.shopName + ' — ' + data.user.name; renderAdmin(); });
+      })),
+      head('المستخدمين', btn('+ مستخدم', () => editUser(), 'primary')),
+      panel(...a.users.map(u => line(u.name, ROLES.find(r => r[0] === u.role)?.[1] + (u.active ? '' : ' • موقوف'), btn('تعديل', () => editUser(u))))),
+      head('مصفوفة الصلاحيات', btn('حفظ', () => run('savePermissions', { permissions: a.permissions }, async () => { await refreshData(); }), 'primary')),
+      el('div', { class: 'panel scroll' }, el('table', {}, el('tr', {}, el('th', {}, 'العملية'), el('th', {}, 'مدير'), el('th', {}, 'كاشير')),
+        ...a.permissions.map(p => el('tr', {}, el('td', {}, p.description), cell(p, 'manager'), cell(p, 'cashier'))))),
+      el('div', { class: 'muted' }, 'المالك عنده كل الصلاحيات.'));
+  });
+}
+
+
+/* ---------- التشغيل ---------- */
+if (DEMO) { token = data = null; queue = []; $('#demoBar').hidden = false; }
+show();
+window.addEventListener('online', flush);
+// تحديث الأسعار والعملاء كل 5 دقايق عشان تعديلات الأجهزة التانية توصل
+setInterval(async () => {
+  if (DEMO || !token || !data || mine().length) return;
+  try { data = await api('bootstrap'); store.set('data', data); if (!$('[data-page=pos]').hidden) renderPos(); }
+  catch (err) { if (err.code === 'auth') handle(err); }
+}, 300000);
+setInterval(flush, 20000);
+if (!DEMO) {
+  if (token) refresh().then(flush).catch(err => { if (err.code === 'auth') handle(err); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
